@@ -1,5 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
+// E2E runs against the full stack: the backend serving the built export.
+// Start the app first (scripts/start.sh); override the port with SERVED_URL if needed.
 export default defineConfig({
   testDir: "./tests",
   timeout: 60_000,
@@ -7,14 +9,8 @@ export default defineConfig({
     timeout: 10_000,
   },
   use: {
-    baseURL: "http://127.0.0.1:3000",
+    baseURL: process.env.SERVED_URL ?? "http://localhost:8000",
     trace: "retain-on-failure",
-  },
-  webServer: {
-    command: "npm run dev -- --hostname 127.0.0.1 --port 3000",
-    url: "http://127.0.0.1:3000",
-    reuseExistingServer: true,
-    timeout: 120_000,
   },
   projects: [
     {

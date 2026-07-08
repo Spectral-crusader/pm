@@ -174,3 +174,7 @@ cython_debug/
 
 .DS_Store
 
+
+# built frontend export served by the backend
+/backend/static/*
+!/backend/static/.gitkeep
