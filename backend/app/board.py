@@ -1,3 +1,7 @@
+import uuid
+from copy import deepcopy
+
+
 # Seed board for a new user. Mirrors frontend initialData (src/lib/kanban.ts).
 SEED_BOARD = {
     "columns": [
@@ -50,3 +54,62 @@ SEED_BOARD = {
         },
     },
 }
+
+
+def _new_card_id() -> str:
+    return f"card-{uuid.uuid4().hex[:8]}"
+
+
+def apply_operations(board: dict, operations) -> tuple[dict, bool]:
+    """Apply card create/edit/move operations to a board.
+
+    Returns the new board and whether anything changed. Operations that reference
+    unknown columns or cards are skipped, so a bad operation never corrupts the board.
+    Columns are never renamed or added: there is no operation for that.
+    """
+    board = deepcopy(board)
+    columns = board["columns"]
+    cards = board["cards"]
+    column_ids = {column["id"] for column in columns}
+    changed = False
+
+    for op in operations:
+        if op.op == "create":
+            if not op.column_id or op.column_id not in column_ids or not op.title:
+                continue
+            card_id = _new_card_id()
+            cards[card_id] = {
+                "id": card_id,
+                "title": op.title,
+                "details": op.details or "No details yet.",
+            }
+            for column in columns:
+                if column["id"] == op.column_id:
+                    column["cardIds"].append(card_id)
+            changed = True
+
+        elif op.op == "edit":
+            if not op.card_id or op.card_id not in cards:
+                continue
+            if op.title is not None:
+                cards[op.card_id]["title"] = op.title
+            if op.details is not None:
+                cards[op.card_id]["details"] = op.details
+            changed = True
+
+        elif op.op == "move":
+            if not op.card_id or op.card_id not in cards:
+                continue
+            if not op.column_id or op.column_id not in column_ids:
+                continue
+            for column in columns:
+                if op.card_id in column["cardIds"]:
+                    column["cardIds"] = [
+                        cid for cid in column["cardIds"] if cid != op.card_id
+                    ]
+            for column in columns:
+                if column["id"] == op.column_id:
+                    column["cardIds"].append(op.card_id)
+            changed = True
+
+    return board, changed

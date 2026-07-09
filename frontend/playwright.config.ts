@@ -5,6 +5,8 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "./tests",
   timeout: 60_000,
+  // The MVP has a single shared user/board, so tests must not run concurrently.
+  workers: 1,
   expect: {
     timeout: 10_000,
   },

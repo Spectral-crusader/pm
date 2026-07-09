@@ -6,9 +6,9 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from starlette.middleware.sessions import SessionMiddleware
 
-from app import db
+from app import ai, board as board_ops, db
 from app.auth import SESSION_SECRET, check_credentials, require_auth
-from app.schemas import BoardData
+from app.schemas import BoardData, ChatRequest
 
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 
@@ -63,6 +63,26 @@ def put_board(board: BoardData, user: str = Depends(require_auth)) -> BoardData:
     user_id = db.get_or_create_user(user)
     db.save_board(user_id, board.model_dump())
     return board
+
+
+@app.post("/api/chat")
+def chat(request: ChatRequest, user: str = Depends(require_auth)):
+    user_id = db.get_or_create_user(user)
+    board = db.get_or_create_board(user_id)
+    try:
+        result = ai.chat(
+            board, [message.model_dump() for message in request.history], request.message
+        )
+    except ai.AIError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+    next_board, changed = board_ops.apply_operations(board, result.operations)
+    if changed:
+        # Validate the AI-driven result before persisting so a bad update is rejected.
+        board = BoardData.model_validate(next_board).model_dump()
+        db.save_board(user_id, board)
+
+    return {"reply": result.reply, "board_updated": changed, "board": board}
 
 
 app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="static")

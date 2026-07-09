@@ -20,10 +20,11 @@ persistence and AI arrive in later plan steps.
 - `src/app/globals.css` - Tailwind import and CSS variables for the brand color scheme
 - `src/lib/kanban.ts` - data model and pure board logic (see below)
 - `src/lib/api.ts` - same-origin API client (`getMe`, `login`, `logout`, `getBoard`,
-  `saveBoard`)
+  `saveBoard`, `sendChat`)
 - `src/components/` - UI components
 - `src/test/setup.ts`, `src/test/vitest.d.ts` - Vitest setup and type shims
-- `tests/` - Playwright e2e specs (`auth.spec.ts`, `kanban.spec.ts`) + `helpers.ts`
+- `tests/` - Playwright e2e specs (`auth.spec.ts`, `kanban.spec.ts`, `ai.spec.ts`) +
+  `helpers.ts`. Run serially (`workers: 1`); `ai.spec.ts` makes a real OpenRouter call
 
 ## Data model (`src/lib/kanban.ts`)
 
@@ -43,6 +44,9 @@ This `BoardData` shape is the natural contract for the backend JSON blob (see do
 - `App.tsx` - `"use client"` auth gate. On mount calls `getMe`; renders `LoginForm` when
   signed out, `KanbanBoard` (with `onLogout`) when signed in.
 - `LoginForm.tsx` - username/password form; posts via `login`, shows an error on 401.
+- `ChatSidebar.tsx` - `"use client"` AI chat panel rendered beside the board. Keeps the
+  conversation, posts via `sendChat`, and calls `onBoardChange` to refresh the board when
+  the assistant returns `board_updated`. Has pending ("Thinking...") and error states.
 - `KanbanBoard.tsx` - `"use client"` root. Loads the board via `getBoard` on mount
   (loading/error states), wires `DndContext` (PointerSensor, `closestCorners`), and owns
   handlers: `handleDragStart/End`, `handleRenameColumn`, `handleAddCard`, `handleDeleteCard`.

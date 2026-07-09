@@ -50,3 +50,27 @@ export const saveBoard = async (board: BoardData): Promise<void> => {
     throw new Error("Failed to save board");
   }
 };
+
+export type ChatTurn = { role: "user" | "assistant"; content: string };
+
+export type ChatResult = {
+  reply: string;
+  board_updated: boolean;
+  board: BoardData;
+};
+
+export const sendChat = async (
+  message: string,
+  history: ChatTurn[]
+): Promise<ChatResult> => {
+  const response = await fetch("/api/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "same-origin",
+    body: JSON.stringify({ message, history }),
+  });
+  if (!response.ok) {
+    throw new Error("Chat request failed");
+  }
+  return response.json();
+};

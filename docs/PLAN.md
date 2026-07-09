@@ -167,60 +167,82 @@ via the Part 6 volume).
 
 ---
 
-## Part 8: AI connectivity
+## Part 8: AI connectivity - DONE
 
 Prove the OpenRouter call works.
 
-- [ ] Backend OpenRouter client reads `OPENROUTER_API_KEY`, uses `openai/gpt-oss-120b`
-- [ ] Temporary `POST /api/ai/ping` (or a script) that asks "what is 2+2"
-- [ ] Confirm a sensible response comes back
+- [x] `app/ai.py` OpenRouter client via the `openai` SDK (base_url OpenRouter), reads
+  `OPENROUTER_API_KEY`, uses `openai/gpt-oss-120b`
+- [x] Temporary `POST /api/ai/ping` (auth-gated) that asks "what is 2+2" (removed/replaced
+  by `/api/chat` in Part 9)
+- [x] Confirmed a sensible response
 
 Tests:
-- [ ] Connectivity check returns a non-empty answer containing "4"
-- [ ] Missing/invalid key produces a clear error, not a crash
+- [x] Connectivity: mocked ping returns answer containing "4"; live container call returned
+  `{"answer":"4"}`
+- [x] Missing key -> `AIError` -> endpoint 502 with a clear detail, not a crash
+- 15 backend tests passed
 
-Success criteria: a live "2+2" call through OpenRouter returns a correct answer.
+Success criteria met: a live "2+2" call through OpenRouter returned "4".
 
 ---
 
-## Part 9: AI over the board (structured outputs)
+## Part 9: AI over the board (structured outputs) - DONE
 
 Extend the AI call to reason over the board and optionally update it.
 
-- [ ] `POST /api/chat` takes the user message + conversation history; backend attaches the
+- [x] `POST /api/chat` takes the user message + conversation history; backend attaches the
   current board JSON as context
-- [ ] Use Structured Outputs: response = `{ reply: string, board_update?: BoardData }`
-  (or a card-operation list) - card create/edit/move only, never column renames
-- [ ] Validate any `board_update` against the `BoardData` shape before persisting
-- [ ] Persist accepted updates via the Part 6 board layer
+- [x] Structured Outputs (json_schema, strict): response = `{ reply, operations[] }` where
+  each op is create/edit/move only. Using an operation list makes column rename/add
+  structurally impossible
+- [x] `apply_operations` applies ops to the board; result validated against `BoardData`
+  before persisting; invalid ops are skipped
+- [x] Persist accepted updates via the Part 6 board layer; response returns the (updated)
+  board and `board_updated` for the UI to refresh
 
 Tests (thorough):
-- [ ] "Add a card X to Backlog" yields a valid `board_update` adding that card
-- [ ] "Move card Y to Done" yields a valid move
-- [ ] A plain question yields a reply with no `board_update`
-- [ ] Malformed/invalid AI updates are rejected without corrupting the board
-- [ ] Attempts to rename columns are ignored/blocked
+- [x] "Add a card to Backlog" -> valid op adds and persists the card
+- [x] "Move card-1 to Done" -> valid move
+- [x] A plain question -> reply with `board_updated: false`
+- [x] Invalid ops (unknown card/column) skipped, board not corrupted
+- [x] Columns cannot be renamed (no such op)
+- [x] AI error (missing key) -> 502, no crash
+- 18 backend tests passed. Live container calls confirmed: add card, move card, and a
+  plain question - all behaved correctly with real `gpt-oss-120b` structured output
 
-Success criteria: the AI reliably returns structured replies and valid, persisted board
+Success criteria met: the AI reliably returns structured replies and valid, persisted board
 updates limited to card create/edit/move.
 
 ---
 
-## Part 10: AI chat sidebar
+## Part 10: AI chat sidebar - DONE
 
 Add the chat UI and auto-refresh on AI edits.
 
-- [ ] Sidebar chat widget (brand color scheme) with message history and input
-- [ ] Send message to `/api/chat`, render the reply
-- [ ] When the response includes a board update, refresh the board UI automatically
-- [ ] Loading/typing and error states
+- [x] `ChatSidebar` widget (brand colors) with message history and input, in `KanbanBoard`
+- [x] Send message to `/api/chat` via `sendChat`, render the reply
+- [x] On `board_updated`, `onBoardChange` refreshes `KanbanBoard` state automatically
+- [x] Loading ("Thinking...", disabled input) and error states
 
 Tests:
-- [ ] Component tests: send message, render reply, disabled state while pending
-- [ ] Playwright: ask the AI to add/move a card and see the board update without reload
+- [x] Component tests: user/assistant messages render, disabled while pending, board
+  refresh callback, error state - 12 unit tests passed
+- [x] Playwright: ask the AI to add a card and see the board update without reload - live
+  test passed; full e2e suite 8 passed
+- Note: e2e runs serially (`workers: 1`) since the MVP shares one user/board. The drag test
+  grabs cards near their top so tall (wrapped) cards stay within the viewport.
 
-Success criteria: a user can chat in the sidebar and watch the AI create/edit/move cards
-on the live board automatically.
+Success criteria met: a user can chat in the sidebar and watch the AI create/edit/move
+cards on the live board automatically.
+
+---
+
+## Status: all parts complete
+
+The MVP is functionally complete: Dockerized FastAPI + static Next.js, login, persistent
+per-user Kanban (SQLite JSON blob), and an AI sidebar that creates/edits/moves cards with
+automatic board refresh. Run with `scripts/start.sh`; open http://localhost:8000.
 
 ---
 

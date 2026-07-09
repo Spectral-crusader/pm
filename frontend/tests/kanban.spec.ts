@@ -30,10 +30,9 @@ test("moves a card between columns", async ({ page }) => {
     throw new Error("Unable to resolve drag coordinates.");
   }
 
-  await page.mouse.move(
-    cardBox.x + cardBox.width / 2,
-    cardBox.y + cardBox.height / 2
-  );
+  // Grab the card near its top so the pointer stays within the viewport even when
+  // the card is tall (details wrap in the narrow columns).
+  await page.mouse.move(cardBox.x + cardBox.width / 2, cardBox.y + 16);
   await page.mouse.down();
   await page.mouse.move(
     columnBox.x + columnBox.width / 2,
