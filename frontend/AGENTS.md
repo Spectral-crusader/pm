@@ -19,7 +19,8 @@ persistence and AI arrive in later plan steps.
 - `src/app/page.tsx` - renders `<App />` at `/`
 - `src/app/globals.css` - Tailwind import and CSS variables for the brand color scheme
 - `src/lib/kanban.ts` - data model and pure board logic (see below)
-- `src/lib/api.ts` - same-origin API client (`getMe`, `login`, `logout`)
+- `src/lib/api.ts` - same-origin API client (`getMe`, `login`, `logout`, `getBoard`,
+  `saveBoard`)
 - `src/components/` - UI components
 - `src/test/setup.ts`, `src/test/vitest.d.ts` - Vitest setup and type shims
 - `tests/` - Playwright e2e specs (`auth.spec.ts`, `kanban.spec.ts`) + `helpers.ts`
@@ -42,18 +43,19 @@ This `BoardData` shape is the natural contract for the backend JSON blob (see do
 - `App.tsx` - `"use client"` auth gate. On mount calls `getMe`; renders `LoginForm` when
   signed out, `KanbanBoard` (with `onLogout`) when signed in.
 - `LoginForm.tsx` - username/password form; posts via `login`, shows an error on 401.
-- `KanbanBoard.tsx` - `"use client"` root. Holds `board` state, wires `DndContext`
-  (PointerSensor, `closestCorners`), and owns handlers: `handleDragStart/End`,
-  `handleRenameColumn`, `handleAddCard`, `handleDeleteCard`. Renders header + 5-column grid
-  and a `DragOverlay` preview.
+- `KanbanBoard.tsx` - `"use client"` root. Loads the board via `getBoard` on mount
+  (loading/error states), wires `DndContext` (PointerSensor, `closestCorners`), and owns
+  handlers: `handleDragStart/End`, `handleRenameColumn`, `handleAddCard`, `handleDeleteCard`.
+  Every mutation goes through `persist()`: optimistic local update + `saveBoard` PUT (shows
+  a save-error banner on failure). Renders header + 5-column grid and a `DragOverlay`.
 - `KanbanColumn.tsx` - droppable column; renders an editable title input (rename on change),
   a `SortableContext` of cards, an empty-state placeholder, and `NewCardForm`.
 - `KanbanCard.tsx` - sortable/draggable card with a Remove button.
 - `KanbanCardPreview.tsx` - non-interactive card used inside the drag overlay.
 - `NewCardForm.tsx` - collapsible add-card form (title required, details optional).
 
-Board mutations currently live in `KanbanBoard` local state. When the backend lands, these
-handlers become the points that persist to and refresh from the API.
+Board state loads from and persists to the backend (`/api/board`) through `persist()`. The
+AI chat sidebar (later part) will refresh this state when the AI edits the board.
 
 ## Test IDs / a11y hooks
 

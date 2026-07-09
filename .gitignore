@@ -178,3 +178,6 @@ cython_debug/
 # built frontend export served by the backend
 /backend/static/*
 !/backend/static/.gitkeep
+
+# local sqlite database
+/backend/data/

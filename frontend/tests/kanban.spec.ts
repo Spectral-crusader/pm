@@ -1,8 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { signIn } from "./helpers";
+import { resetBoard, signIn } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await signIn(page);
+  await resetBoard(page);
+  await page.goto("/");
 });
 
 test("loads the kanban board", async ({ page }) => {
@@ -11,7 +13,6 @@ test("loads the kanban board", async ({ page }) => {
 });
 
 test("adds a card to a column", async ({ page }) => {
-  await page.goto("/");
   const firstColumn = page.locator('[data-testid^="column-"]').first();
   await firstColumn.getByRole("button", { name: /add a card/i }).click();
   await firstColumn.getByPlaceholder("Card title").fill("Playwright card");
@@ -21,7 +22,6 @@ test("adds a card to a column", async ({ page }) => {
 });
 
 test("moves a card between columns", async ({ page }) => {
-  await page.goto("/");
   const card = page.getByTestId("card-card-1");
   const targetColumn = page.getByTestId("column-col-review");
   const cardBox = await card.boundingBox();
@@ -42,4 +42,21 @@ test("moves a card between columns", async ({ page }) => {
   );
   await page.mouse.up();
   await expect(targetColumn.getByTestId("card-card-1")).toBeVisible();
+});
+
+test("persists changes across a reload", async ({ page }) => {
+  const firstColumn = page.locator('[data-testid^="column-"]').first();
+  await firstColumn.getByRole("button", { name: /add a card/i }).click();
+  await firstColumn.getByPlaceholder("Card title").fill("Persisted card");
+
+  const [response] = await Promise.all([
+    page.waitForResponse(
+      (r) => r.url().endsWith("/api/board") && r.request().method() === "PUT"
+    ),
+    firstColumn.getByRole("button", { name: /add card/i }).click(),
+  ]);
+  expect(response.ok()).toBeTruthy();
+
+  await page.reload();
+  await expect(page.getByText("Persisted card")).toBeVisible();
 });

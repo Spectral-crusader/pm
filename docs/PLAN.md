@@ -107,55 +107,63 @@ container before `npm run test:e2e`.
 
 ---
 
-## Part 5: Database modeling (JSON blob)
+## Part 5: Database modeling (JSON blob) - DONE (approved)
 
 Design and document the SQLite schema, then get sign-off.
 
-- [ ] Define schema: `users(id, username, password_hash)` and
-  `boards(id, user_id, data JSON, updated_at)` - one board per user for the MVP
-- [ ] Document the approach and the `BoardData` JSON shape in `docs/DATABASE.md`
-- [ ] Note DB file location and that it is created on first run if absent
-- [ ] User reviews and approves `docs/DATABASE.md`
+- [x] Define schema: `users(id, username, password_hash)` and
+  `boards(id, user_id, data JSON, updated_at)` - one board per user (`user_id` UNIQUE)
+- [x] Document the approach and the `BoardData` JSON shape in `docs/DATABASE.md`
+- [x] Note DB file location (`DATABASE_PATH`, default `data/pm.db`; Docker named volume) and
+  that it is created on first run if absent
+- [x] User reviewed and approved `docs/DATABASE.md`
 
-Success criteria: `docs/DATABASE.md` exists and is approved before backend persistence work.
+Success criteria met: `docs/DATABASE.md` exists and is approved.
 
 ---
 
-## Part 6: Backend board API
+## Part 6: Backend board API - DONE
 
 Read and write a user's board, creating the DB if needed.
 
-- [ ] On startup, create the SQLite DB and tables if they do not exist; seed default board
-- [ ] `GET /api/board` returns the signed-in user's board JSON
-- [ ] `PUT /api/board` replaces the board JSON (validated against the `BoardData` shape)
-- [ ] All board routes require a valid session
+- [x] On startup (lifespan), create the SQLite DB and tables if absent; board seeded per
+  user on first access from `SEED_BOARD` (mirrors frontend `initialData`)
+- [x] `GET /api/board` returns the signed-in user's board JSON
+- [x] `PUT /api/board` replaces the board JSON (validated against the `BoardData` schema)
+- [x] All board routes require a valid session (`require_auth`)
+- [x] Docker named volume `pmdata:/app/data` + `DATABASE_PATH` for persistence
 
 Tests (backend, thorough):
-- [ ] DB auto-created on first run
-- [ ] GET returns the seeded board for a fresh user
-- [ ] PUT persists and a subsequent GET returns the updated board
-- [ ] Invalid board payloads are rejected (422/400)
-- [ ] Board routes require auth (401 without session)
+- [x] DB auto-created on first use
+- [x] GET returns the seeded board (5 columns, card-1) for a fresh user
+- [x] PUT persists and a subsequent GET returns the updated board
+- [x] Invalid board payloads are rejected (422)
+- [x] Board routes require auth (401 without session)
+- 11 backend tests passed; container verified: seeded GET, PUT round-trip, 422 on invalid,
+  and data survived a full `down`/`up` (volume persistence)
 
-Success criteria: board state round-trips through SQLite and survives a container restart.
+Success criteria met: board state round-trips through SQLite and survives container
+recreation.
 
 ---
 
-## Part 7: Wire frontend to backend
+## Part 7: Wire frontend to backend - DONE
 
 Make the board actually persistent.
 
-- [ ] On load, fetch the board from `GET /api/board` instead of `initialData`
-- [ ] Persist mutations (move, rename, add, delete) via `PUT /api/board`
-- [ ] Loading and error states while fetching/saving
-- [ ] Remove reliance on in-memory `initialData` for the live app
+- [x] On load, `KanbanBoard` fetches from `GET /api/board` (no longer seeds from `initialData`)
+- [x] Persist mutations (move, rename, add, delete) via `PUT /api/board` (optimistic)
+- [x] Loading state ("Loading board") and load/save error states (inline save-error banner)
+- [x] Live app no longer relies on in-memory `initialData` (kept only as backend seed + tests)
 
 Tests (thorough):
-- [ ] Frontend tests with a mocked API for load/save flows
-- [ ] Playwright end-to-end against the real backend: change board, reload, changes persist
-- [ ] Backend integration tests remain green
+- [x] Frontend tests with a mocked API for load/save (getBoard/saveBoard) - 8 passed
+- [x] Playwright against the real backend: add a card, reload, card persists - 7 passed
+  (added `resetBoard` helper so runs are deterministic against the persistent DB)
+- [x] Backend tests remain green - 11 passed
 
-Success criteria: edits made in the UI persist across reloads and container restarts.
+Success criteria met: edits made in the UI persist across reloads (and container restarts,
+via the Part 6 volume).
 
 ---
 
